@@ -6,7 +6,6 @@ authors = ["Axlefublr"]
 license = "MIT"
 description = "Collection of my itty bitty rust scripts"
 readme = "README.md"
-homepage = "https://github.com/Axlefublr/wks"
 repository = "https://github.com/Axlefublr/wks"
 
 [dependencies]
