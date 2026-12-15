@@ -7,12 +7,31 @@ use wks::prelude::*;
 const DATA_FILE: &str = "/home/axlefublr/.local/share/magazine/I";
 
 fn main() -> Result<()> {
-    let pwd = env::current_dir().unwrap();
+    let pwd = env::var("PWD").unwrap();
     let data = parse_data();
-    if let Some(destination) = data.get(&pwd.clone().into_string().unwrap()) {
-        let destination = destination.trim_end_matches('/');
-        println!("{destination}");
+    if let Some(target) = resolve_dir_rec(&data, pwd.clone(), pwd) {
+        println!("{target}")
+    }
+    Ok(())
+}
+
+fn resolve_dir_rec(data: &HashMap<String, String>, true_origin: String, origin: String) -> Option<String> {
+    let target = resolve_dir(data, origin)?;
+    if target == true_origin {
+        None
+    } else if PathBuf::from(&target).exists() {
+        Some(target)
     } else {
+        Some(resolve_dir_rec(data, true_origin, target)?)
+    }
+}
+
+fn resolve_dir(data: &HashMap<String, String>, origin: String) -> Option<String> {
+    if let Some(destination) = data.get(&origin) {
+        let destination = destination.trim_end_matches('/');
+        Some(destination.to_owned())
+    } else {
+        let pwd = PathBuf::from(&origin);
         let basename = pwd
             .file_name()
             .unwrap()
@@ -20,17 +39,18 @@ fn main() -> Result<()> {
             .to_string();
         let mut pwd = pwd;
         if !pwd.pop() {
-            return Ok(());
-        };
+            return None;
+        }
         if let Some(destination) = data.get(&format!("{}/", pwd.display())) {
             if destination.ends_with('/') {
-                println!("{}{}", destination, basename);
+                Some(format!("{}{}", destination, basename))
             } else {
-                println!("{destination}");
+                Some(destination.to_owned())
             }
+        } else {
+            None
         }
-    };
-    Ok(())
+    }
 }
 
 fn parse_data() -> HashMap<String, String> {
